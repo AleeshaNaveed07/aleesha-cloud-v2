@@ -1,0 +1,6 @@
+{
+  "name": "Aleesha Cloud",
+  "description": "Multi-user cloud storage and file management platform with personal workspaces, tiered storage plans, and administrative governance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
