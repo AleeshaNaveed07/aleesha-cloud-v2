@@ -1,5 +1,5 @@
 import React from 'react';
-import { Download, Edit3, FolderInput, Trash2 } from 'lucide-react';
+import { Download, Edit3, FolderInput, Lock, Trash2 } from 'lucide-react';
 import { CloudFile, CloudFolder } from '../../types/cloud';
 import { categoryLabel, formatBytes, formatDateTime } from '../../utils/format';
 import { FileTypeIcon } from '../ui/FileTypeIcon';
@@ -35,11 +35,17 @@ export const RecentFilesView: React.FC<RecentFilesViewProps> = ({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-bold text-slate-900">Recent Files</h2>
-        <p className="mt-1 text-sm text-slate-600">
-          Files ordered chronologically by upload timestamp across all folders.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold text-slate-900">Recent Files</h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Files ordered chronologically by upload timestamp across all folders.
+          </p>
+        </div>
+        <span className="inline-flex items-center gap-1.5 self-start sm:self-auto px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-700 shrink-0">
+          <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>AES-256 Encrypted</span>
+        </span>
       </div>
 
       <div className="saas-surface bg-white border-t-4 border-indigo-500 rounded-2xl overflow-hidden">
@@ -69,6 +75,10 @@ export const RecentFilesView: React.FC<RecentFilesViewProps> = ({
                         <span className="font-medium text-slate-900 truncate max-w-xs">
                           {file.name}
                         </span>
+                        <Lock
+                          className="w-3.5 h-3.5 text-emerald-600 shrink-0"
+                          aria-label="AES-256 Encrypted"
+                        />
                       </div>
                     </td>
                     <td className="py-3 px-4 text-xs text-slate-600">

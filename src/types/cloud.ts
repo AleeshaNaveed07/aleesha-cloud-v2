@@ -69,9 +69,12 @@ export interface CloudFile {
   category: FileCategory;
   sizeBytes: number;
   storagePath: string;
+  deletedAt: string | null;
   uploadedAt: string;
   updatedAt: string;
 }
+
+export type ManualPaymentMethod = 'mobile_wallet' | 'bank_transfer';
 
 export interface UpgradeRequest {
   id: string;
@@ -82,6 +85,7 @@ export interface UpgradeRequest {
   requestedPlanId: PlanTierId;
   billingCycle: BillingCycle;
   note: string;
+  receiptUrl?: string;
   status: UpgradeRequestStatus;
   reviewedBy?: string;
   reviewNote?: string;
@@ -98,6 +102,7 @@ export type PublicPage =
   | 'login'
   | 'signup'
   | 'forgot-password'
+  | 'update-password'
   | 'reset-password';
 
 export type DashboardSection =
@@ -105,6 +110,7 @@ export type DashboardSection =
   | 'my-files'
   | 'my-folders'
   | 'recent-files'
+  | 'trash'
   | 'upload-files'
   | 'storage-usage'
   | 'my-subscription'

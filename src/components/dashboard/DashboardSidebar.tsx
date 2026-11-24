@@ -12,6 +12,7 @@ import {
   LogOut,
   Globe,
   Shield,
+  Trash2,
   X,
 } from 'lucide-react';
 import { DashboardSection, UserProfile } from '../../types/cloud';
@@ -23,6 +24,7 @@ interface DashboardSidebarProps {
   activeSection: DashboardSection;
   onSelectSection: (section: DashboardSection) => void;
   user: UserProfile;
+  trashedCount?: number;
   mobileOpen: boolean;
   onCloseMobile: () => void;
   onLogout: () => void;
@@ -36,6 +38,7 @@ const DRIVE_ITEMS: { id: DashboardSection; label: string; Icon: React.ElementTyp
   { id: 'my-folders', label: 'My Folders', Icon: FolderOpen },
   { id: 'recent-files', label: 'Recent Files', Icon: Clock },
   { id: 'upload-files', label: 'Upload Files', Icon: UploadCloud },
+  { id: 'trash', label: 'Trash', Icon: Trash2 },
 ];
 
 const ACCOUNT_ITEMS: { id: DashboardSection; label: string; Icon: React.ElementType }[] = [
@@ -49,6 +52,7 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
   activeSection,
   onSelectSection,
   user,
+  trashedCount = 0,
   mobileOpen,
   onCloseMobile,
   onLogout,
@@ -78,6 +82,15 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
           aria-hidden="true"
         />
         <span className="truncate">{label}</span>
+        {id === 'trash' && trashedCount > 0 && (
+          <span
+            className={`ml-auto text-xs font-mono tabular-nums px-2 py-0.5 rounded-md ${
+              active ? 'bg-indigo-500 text-white' : 'bg-slate-800 text-slate-300'
+            }`}
+          >
+            {trashedCount}
+          </span>
+        )}
       </button>
     );
   };

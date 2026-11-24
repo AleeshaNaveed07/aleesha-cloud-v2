@@ -91,6 +91,7 @@ export const SubscriptionView: React.FC<SubscriptionViewProps> = ({
                 <tr className="bg-slate-50/80 border-b border-slate-200/70 text-xs font-semibold text-slate-600">
                   <th className="py-3.5 px-6">Requested Tier</th>
                   <th className="py-3.5 px-4">Billing</th>
+                  <th className="py-3.5 px-4">Receipt</th>
                   <th className="py-3.5 px-4">Submitted</th>
                   <th className="py-3.5 px-4">Status</th>
                   <th className="py-3.5 px-6">Review Note</th>
@@ -104,6 +105,20 @@ export const SubscriptionView: React.FC<SubscriptionViewProps> = ({
                     </td>
                     <td className="py-3 px-4 text-xs text-slate-600 capitalize">
                       {req.billingCycle}
+                    </td>
+                    <td className="py-3 px-4 text-xs">
+                      {req.receiptUrl ? (
+                        <a
+                          href={req.receiptUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-medium text-indigo-600 hover:text-indigo-700 hover:underline"
+                        >
+                          View Receipt
+                        </a>
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
                     </td>
                     <td className="py-3 px-4 text-xs text-slate-500 font-mono tabular-nums">
                       {formatDate(req.createdAt)}

@@ -23,7 +23,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
   const connected = isSupabaseReady();
 
   return (
-    <div className="min-h-screen bg-slate-50 grid grid-cols-1 lg:grid-cols-12">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 grid grid-cols-1 lg:grid-cols-12">
       {/* Left Architectural Panel */}
       <aside className="hidden lg:flex lg:col-span-5 saas-dark-mesh text-white p-10 xl:p-14 flex-col justify-between border-r border-slate-800">
         <div>
@@ -96,7 +96,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
             </div>
           </div>
 
-          <div className="saas-surface rounded-2xl p-6 sm:p-8">
+          <div className="saas-surface bg-white border-t-4 border-indigo-500 rounded-2xl p-6 sm:p-8">
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">{title}</h1>
             <p className="mt-1.5 text-sm text-slate-600">{subtitle}</p>
 

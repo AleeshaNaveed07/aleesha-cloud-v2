@@ -212,8 +212,9 @@ export const authService = {
       return { ok: false, connected: false, error: SUPABASE_NOT_CONNECTED_MESSAGE };
     }
     try {
+      const redirectTo = `${window.location.origin}/update-password`;
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: window.location.origin,
+        redirectTo,
       });
       if (error) {
         return { ok: false, connected: true, error: error.message };
@@ -236,11 +237,31 @@ export const authService = {
     if (!supabase) {
       return { ok: false, connected: false, error: SUPABASE_NOT_CONNECTED_MESSAGE };
     }
-    const { error } = await supabase.auth.updateUser({ password: newPassword });
-    if (error) {
-      return { ok: false, connected: true, error: error.message };
+    try {
+      const activeSession = await ensureAuthenticatedSession(supabase);
+      if (!activeSession) {
+        return {
+          ok: false,
+          connected: true,
+          error:
+            'Your password recovery session is missing or expired. Request a new password reset link.',
+        };
+      }
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) {
+        return { ok: false, connected: true, error: error.message };
+      }
+      return { ok: true, connected: true };
+    } catch (err) {
+      return {
+        ok: false,
+        connected: true,
+        error:
+          err instanceof Error
+            ? err.message
+            : 'Unable to update password. Please request a fresh recovery link.',
+      };
     }
-    return { ok: true, connected: true };
   },
 
   async ensureProfile(

@@ -27,6 +27,7 @@ interface FileRow {
   category: string;
   size_bytes: number;
   storage_path: string;
+  deleted_at?: string | null;
   uploaded_at: string;
   updated_at: string;
 }
@@ -65,6 +66,7 @@ function mapFileRow(row: FileRow): CloudFile {
     category,
     sizeBytes: Number(row.size_bytes ?? 0),
     storagePath: row.storage_path,
+    deletedAt: row.deleted_at ?? null,
     uploadedAt: row.uploaded_at,
     updatedAt: row.updated_at,
   };
@@ -103,6 +105,27 @@ export const cloudService = {
       .select('*')
       .eq('user_id', userId)
       .order('uploaded_at', { ascending: false });
+
+    if (error) {
+      return { ok: false, connected: true, error: error.message };
+    }
+
+    const mapped = ((data ?? []) as FileRow[]).map(mapFileRow);
+    return { ok: true, connected: true, data: mapped };
+  },
+
+  async fetchTrashedFiles(userId: string): Promise<ServiceResult<CloudFile[]>> {
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      return { ok: false, connected: false, error: SUPABASE_NOT_CONNECTED_MESSAGE };
+    }
+
+    const { data, error } = await supabase
+      .from('files')
+      .select('*')
+      .eq('user_id', userId)
+      .not('deleted_at', 'is', null)
+      .order('deleted_at', { ascending: false });
 
     if (error) {
       return { ok: false, connected: true, error: error.message };
@@ -248,6 +271,98 @@ export const cloudService = {
     return { ok: true, connected: true, data: data.signedUrl };
   },
 
+  async softDeleteFile(fileId: string, userId: string): Promise<ServiceResult<CloudFile>> {
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      return { ok: false, connected: false, error: SUPABASE_NOT_CONNECTED_MESSAGE };
+    }
+
+    const nowIso = new Date().toISOString();
+    const { data, error } = await supabase
+      .from('files')
+      .update({
+        deleted_at: nowIso,
+        updated_at: nowIso,
+      })
+      .eq('id', fileId)
+      .eq('user_id', userId)
+      .select('*')
+      .single();
+
+    if (error || !data) {
+      return {
+        ok: false,
+        connected: true,
+        error: error?.message ?? 'Unable to move file to Trash.',
+      };
+    }
+
+    return { ok: true, connected: true, data: mapFileRow(data as FileRow) };
+  },
+
+  async restoreFile(fileId: string, userId: string): Promise<ServiceResult<CloudFile>> {
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      return { ok: false, connected: false, error: SUPABASE_NOT_CONNECTED_MESSAGE };
+    }
+
+    const { data, error } = await supabase
+      .from('files')
+      .update({
+        deleted_at: null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', fileId)
+      .eq('user_id', userId)
+      .select('*')
+      .single();
+
+    if (error || !data) {
+      return {
+        ok: false,
+        connected: true,
+        error: error?.message ?? 'Unable to restore file from Trash.',
+      };
+    }
+
+    return { ok: true, connected: true, data: mapFileRow(data as FileRow) };
+  },
+
+  async permanentlyDeleteFile(file: CloudFile): Promise<ServiceResult> {
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      return { ok: false, connected: false, error: SUPABASE_NOT_CONNECTED_MESSAGE };
+    }
+
+    const { error: storageError } = await supabase.storage
+      .from('user-files')
+      .remove([file.storagePath]);
+
+    if (storageError && !/not found/i.test(storageError.message)) {
+      return {
+        ok: false,
+        connected: true,
+        error: storageError.message,
+      };
+    }
+
+    const { error: dbError } = await supabase
+      .from('files')
+      .delete()
+      .eq('id', file.id)
+      .eq('user_id', file.userId);
+
+    if (dbError) {
+      return {
+        ok: false,
+        connected: true,
+        error: dbError.message,
+      };
+    }
+
+    return { ok: true, connected: true };
+  },
+
   async fetchUserUpgradeRequests(
     userId: string,
     userName: string,
@@ -277,6 +392,7 @@ export const cloudService = {
       requestedPlanId: (row.requested_plan_id as PlanTierId) || 'silver',
       billingCycle: row.billing_cycle === 'annual' ? 'annual' : 'monthly',
       note: (row.note as string) ?? '',
+      receiptUrl: (row.receipt_url as string | null) ?? undefined,
       status: ((row.status as UpgradeRequestStatus) || 'pending'),
       reviewedBy: (row.reviewed_by as string | undefined) ?? undefined,
       reviewNote: (row.review_note as string | undefined) ?? undefined,
@@ -287,6 +403,82 @@ export const cloudService = {
     return { ok: true, connected: true, data: mapped };
   },
 
+  async uploadPaymentReceipt(userId: string, file: File): Promise<ServiceResult<string>> {
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      return { ok: false, connected: false, error: SUPABASE_NOT_CONNECTED_MESSAGE };
+    }
+
+    if (!file.type.startsWith('image/')) {
+      return {
+        ok: false,
+        connected: true,
+        error: 'Please upload a valid receipt image file (PNG, JPG, WebP, or GIF).',
+      };
+    }
+
+    const MAX_RECEIPT_BYTES = 10 * 1024 * 1024;
+    if (file.size > MAX_RECEIPT_BYTES) {
+      return {
+        ok: false,
+        connected: true,
+        error: 'Receipt image must be smaller than 10 MB.',
+      };
+    }
+
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    if (authError || !authData.user) {
+      return {
+        ok: false,
+        connected: true,
+        error: authError?.message ?? 'Your session expired. Please sign in again.',
+      };
+    }
+
+    const ownerId = authData.user.id;
+    if (ownerId !== userId) {
+      return {
+        ok: false,
+        connected: true,
+        error: 'Account mismatch detected. Please sign in again before uploading.',
+      };
+    }
+
+    const receiptPath = buildSafeStoragePath(ownerId, file.name);
+    const { error: uploadError } = await supabase.storage
+      .from('receipts')
+      .upload(receiptPath, file, {
+        contentType: file.type,
+        upsert: false,
+      });
+
+    if (uploadError) {
+      return {
+        ok: false,
+        connected: true,
+        error: uploadError.message,
+      };
+    }
+
+    const { data: publicUrlData } = supabase.storage
+      .from('receipts')
+      .getPublicUrl(receiptPath);
+
+    if (!publicUrlData?.publicUrl) {
+      return {
+        ok: false,
+        connected: true,
+        error: 'Receipt uploaded, but failed to generate public URL.',
+      };
+    }
+
+    return {
+      ok: true,
+      connected: true,
+      data: publicUrlData.publicUrl,
+    };
+  },
+
   async requestPlanUpgrade(
     userId: string,
     currentPlanId: PlanTierId,
@@ -294,7 +486,8 @@ export const cloudService = {
     billingCycle: BillingCycle,
     note: string,
     userName = '',
-    userEmail = ''
+    userEmail = '',
+    receiptUrl?: string
   ): Promise<ServiceResult<UpgradeRequest>> {
     const supabase = getSupabaseClient();
     if (!supabase) {
@@ -308,6 +501,7 @@ export const cloudService = {
         requested_plan_id: requestedPlanId,
         billing_cycle: billingCycle,
         note,
+        receipt_url: receiptUrl ?? null,
       })
       .select('*')
       .single();
@@ -332,6 +526,7 @@ export const cloudService = {
         requestedPlanId: (data.requested_plan_id as PlanTierId) || requestedPlanId,
         billingCycle: data.billing_cycle === 'annual' ? 'annual' : 'monthly',
         note: (data.note as string) ?? note,
+        receiptUrl: (data.receipt_url as string | null) ?? receiptUrl,
         status: (data.status as UpgradeRequestStatus) || 'pending',
         createdAt: data.created_at as string,
         updatedAt: data.updated_at as string,

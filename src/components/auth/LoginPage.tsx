@@ -89,9 +89,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('forgot-password')}
-              className="text-xs font-medium text-blue-600 hover:text-blue-700 cursor-pointer"
+              className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer"
             >
-              Forgot password?
+              Forgot Password?
             </button>
           </div>
           <div className="relative mt-1.5">

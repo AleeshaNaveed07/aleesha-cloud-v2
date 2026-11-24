@@ -5,8 +5,8 @@ import { AdminDashboardPage } from './components/admin/AdminDashboardPage';
 import { AdminProtectedRoute } from './components/admin/AdminProtectedRoute';
 import { ForgotPasswordPage } from './components/auth/ForgotPasswordPage';
 import { LoginPage } from './components/auth/LoginPage';
-import { ResetPasswordPage } from './components/auth/ResetPasswordPage';
 import { SignUpPage } from './components/auth/SignUpPage';
+import { UpdatePasswordPage } from './components/auth/UpdatePasswordPage';
 import { SupabaseConfigModal } from './components/auth/SupabaseConfigModal';
 import { DashboardSidebar } from './components/dashboard/DashboardSidebar';
 import { DashboardTopBar } from './components/dashboard/DashboardTopBar';
@@ -17,6 +17,7 @@ import { RecentFilesView } from './components/dashboard/RecentFilesView';
 import { SettingsProfileView } from './components/dashboard/SettingsProfileView';
 import { StorageUsageView } from './components/dashboard/StorageUsageView';
 import { SubscriptionView } from './components/dashboard/SubscriptionView';
+import { TrashView } from './components/dashboard/TrashView';
 import { UpgradePlanView } from './components/dashboard/UpgradePlanView';
 import { UploadBatchResult, UploadFilesView } from './components/dashboard/UploadFilesView';
 import { AboutPage } from './components/landing/AboutPage';
@@ -29,6 +30,7 @@ import { ServicesPage } from './components/landing/ServicesPage';
 import { AleeshaLogo } from './components/ui/AleeshaLogo';
 import { Button } from './components/ui/Button';
 import { ConnectionBanner } from './components/ui/ConnectionBanner';
+import { FileDownloadModal } from './components/ui/FileDownloadModal';
 import { Modal } from './components/ui/Modal';
 import { ToastContainer } from './components/ui/ToastContainer';
 import { PLAN_MAP } from './constants/plans';
@@ -46,6 +48,7 @@ import {
   CloudFile,
   CloudFolder,
   DashboardSection,
+  ManualPaymentMethod,
   PlanTierId,
   PublicPage,
   ToastItem,
@@ -69,6 +72,23 @@ const EMPTY_USER_PROFILE: UserProfile = {
   lastActiveAt: new Date().toISOString(),
 };
 
+function resolvePublicPageFromLocation(pathname: string, hash: string): PublicPage {
+  if (hash.includes('type=recovery')) return 'update-password';
+  if (pathname === '/forgot-password') return 'forgot-password';
+  if (pathname === '/update-password' || pathname === '/reset-password') return 'update-password';
+  if (pathname === '/login') return 'login';
+  if (pathname === '/signup') return 'signup';
+  return 'home';
+}
+
+function pathForPublicPage(page: PublicPage): string {
+  if (page === 'forgot-password') return '/forgot-password';
+  if (page === 'update-password' || page === 'reset-password') return '/update-password';
+  if (page === 'login') return '/login';
+  if (page === 'signup') return '/signup';
+  return '/';
+}
+
 export default function App() {
   const [currentPath, setCurrentPath] = useState<string>(() =>
     typeof window !== 'undefined' ? window.location.pathname : '/'
@@ -77,11 +97,15 @@ export default function App() {
     typeof window !== 'undefined' ? window.location.hash : ''
   );
   const [viewMode, setViewMode] = useState<AppViewMode>('public');
-  const [publicPage, setPublicPage] = useState<PublicPage>('home');
+  const [publicPage, setPublicPage] = useState<PublicPage>(() =>
+    typeof window !== 'undefined'
+      ? resolvePublicPageFromLocation(window.location.pathname, window.location.hash)
+      : 'home'
+  );
   const [dashboardSection, setDashboardSection] = useState<DashboardSection>('overview');
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
-  const navigatePath = useCallback((nextPath: '/' | '/admin') => {
+  const navigatePath = useCallback((nextPath: string) => {
     if (typeof window !== 'undefined') {
       if (window.location.pathname !== nextPath || window.location.hash) {
         window.history.pushState({}, '', nextPath);
@@ -91,10 +115,25 @@ export default function App() {
     setCurrentHash('');
   }, []);
 
+  const navigatePublicPage = useCallback(
+    (page: PublicPage) => {
+      setViewMode('public');
+      setPublicPage(page);
+      navigatePath(pathForPublicPage(page));
+    },
+    [navigatePath]
+  );
+
   useEffect(() => {
     const syncLocation = () => {
-      setCurrentPath(window.location.pathname);
-      setCurrentHash(window.location.hash);
+      const nextPath = window.location.pathname;
+      const nextHash = window.location.hash;
+      setCurrentPath(nextPath);
+      setCurrentHash(nextHash);
+      if (nextPath !== '/admin' && !nextPath.startsWith('/admin/')) {
+        setViewMode('public');
+        setPublicPage(resolvePublicPageFromLocation(nextPath, nextHash));
+      }
     };
     window.addEventListener('popstate', syncLocation);
     window.addEventListener('hashchange', syncLocation);
@@ -158,10 +197,17 @@ export default function App() {
 
   const [deleteTarget, setDeleteTarget] = useState<
     | { kind: 'user-file'; item: CloudFile }
+    | { kind: 'permanent-file'; item: CloudFile }
+    | { kind: 'empty-trash' }
     | { kind: 'folder'; item: CloudFolder }
     | { kind: 'admin-file'; item: CloudFile }
     | null
   >(null);
+  const [busyTrashFileId, setBusyTrashFileId] = useState<string | null>(null);
+  const [emptyingTrash, setEmptyingTrash] = useState(false);
+  const [deleteConfirmBusy, setDeleteConfirmBusy] = useState(false);
+  const [downloadModalFile, setDownloadModalFile] = useState<CloudFile | null>(null);
+  const [downloadingFile, setDownloadingFile] = useState(false);
 
   const hydrateUserProfile = useCallback(
     async (authUser: User, sessionOverride?: Session | null): Promise<ProfileFetchResult | null> => {
@@ -187,6 +233,7 @@ export default function App() {
             const loadedFolders = foldersRes.ok && foldersRes.data ? foldersRes.data : [];
             const loadedRequests = requestsRes.ok && requestsRes.data ? requestsRes.data : [];
             const computedStorageUsed = loadedFiles.reduce((sum, f) => sum + f.sizeBytes, 0);
+            const activeFileCount = loadedFiles.filter((f) => !f.deletedAt).length;
 
             setFiles(loadedFiles);
             setFolders(loadedFolders);
@@ -195,7 +242,7 @@ export default function App() {
               ...res.data.profile,
               storageUsedBytes:
                 loadedFiles.length > 0 ? computedStorageUsed : res.data.profile.storageUsedBytes,
-              filesCount: loadedFiles.length,
+              filesCount: activeFileCount,
               foldersCount: loadedFolders.length,
             });
             setProfileTableMissing(res.data.tableMissing);
@@ -249,6 +296,11 @@ export default function App() {
     setAuthInitializing(true);
 
     const initSession = async () => {
+      const isRecoveryUrl =
+        window.location.pathname === '/update-password' ||
+        window.location.pathname === '/reset-password' ||
+        window.location.hash.includes('type=recovery');
+
       const res = await authService.getSession();
       if (!mounted) return;
       const activeSession = res.data?.session ?? null;
@@ -257,6 +309,7 @@ export default function App() {
         const profileRes = await hydrateUserProfile(activeSession.user, activeSession);
         if (
           mounted &&
+          !isRecoveryUrl &&
           profileRes?.profile.role === 'admin' &&
           profileRes.profile.status === 'active'
         ) {
@@ -277,10 +330,15 @@ export default function App() {
       if (!mounted) return;
       setSession(nextSession);
 
+      const isRecoveryUrl =
+        window.location.pathname === '/update-password' ||
+        window.location.pathname === '/reset-password' ||
+        window.location.hash.includes('type=recovery');
+
       if (event === 'PASSWORD_RECOVERY') {
-        navigatePath('/');
+        navigatePath('/update-password');
         setViewMode('public');
-        setPublicPage('reset-password');
+        setPublicPage('update-password');
         return;
       }
 
@@ -295,6 +353,7 @@ export default function App() {
           const profileRes = await hydrateUserProfile(nextSession.user, nextSession);
           if (
             mounted &&
+            !isRecoveryUrl &&
             event === 'SIGNED_IN' &&
             profileRes?.profile.role === 'admin' &&
             profileRes.profile.status === 'active'
@@ -368,7 +427,7 @@ export default function App() {
   const openProtectedDashboard = useCallback(
     (targetSection: DashboardSection = 'overview') => {
       if (!session) {
-        navigatePath('/');
+        navigatePath('/login');
         setAuthRedirectNotice('Please sign in to access your Aleesha Cloud dashboard.');
         setViewMode('public');
         setPublicPage('login');
@@ -420,7 +479,7 @@ export default function App() {
     setFolders([]);
     setFiles([]);
     setUpgradeRequests([]);
-    navigatePath('/');
+    navigatePath('/login');
     setViewMode('public');
     setPublicPage('login');
     pushToast('info', 'Signed out', 'Your session has been closed.');
@@ -448,7 +507,7 @@ export default function App() {
   const handlePlanPurchaseFromLanding = (planId: PlanTierId, _cycle?: BillingCycle) => {
     if (!session) {
       setAuthRedirectNotice(`Sign in or create an account to select the ${PLAN_MAP[planId].name} plan.`);
-      setPublicPage('login');
+      navigatePublicPage('login');
       return;
     }
     if (currentUser.role === 'admin' && currentUser.status === 'active') {
@@ -488,9 +547,157 @@ export default function App() {
     notifyNextPhase('Move file');
   };
 
-  const handleConfirmDelete = () => {
-    setDeleteTarget(null);
-    notifyNextPhase('Delete operation');
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+
+    if (deleteTarget.kind === 'folder') {
+      setDeleteTarget(null);
+      notifyNextPhase('Folder deletion');
+      return;
+    }
+
+    if (!session?.user) {
+      setDeleteTarget(null);
+      return;
+    }
+
+    if (deleteTarget.kind === 'user-file') {
+      const targetFile = deleteTarget.item;
+      setDeleteConfirmBusy(true);
+      const res = await cloudService.softDeleteFile(targetFile.id, session.user.id);
+      setDeleteConfirmBusy(false);
+
+      if (!res.ok || !res.data) {
+        pushToast(
+          'error',
+          'Move to Trash failed',
+          res.error ?? 'Ensure the deleted_at column exists on public.files in Supabase.'
+        );
+        return;
+      }
+
+      const updatedFile = res.data;
+      const nextFiles = files.map((f) => (f.id === updatedFile.id ? updatedFile : f));
+      const nextActiveCount = nextFiles.filter((f) => !f.deletedAt).length;
+
+      setFiles(nextFiles);
+      setCurrentUser((prev) => ({
+        ...prev,
+        filesCount: nextActiveCount,
+      }));
+      setDeleteTarget(null);
+      pushToast(
+        'info',
+        'Moved to Trash',
+        `${updatedFile.name} was moved to Trash. Storage quota remains counted until deleted forever.`
+      );
+      return;
+    }
+
+    if (deleteTarget.kind === 'permanent-file') {
+      const targetFile = deleteTarget.item;
+      setDeleteConfirmBusy(true);
+      setBusyTrashFileId(targetFile.id);
+      const res = await cloudService.permanentlyDeleteFile(targetFile);
+      setBusyTrashFileId(null);
+      setDeleteConfirmBusy(false);
+
+      if (!res.ok) {
+        pushToast('error', 'Permanent delete failed', res.error ?? 'Unable to delete file forever.');
+        return;
+      }
+
+      const remainingFiles = files.filter((f) => f.id !== targetFile.id);
+      const nextUsedBytes = remainingFiles.reduce((sum, f) => sum + f.sizeBytes, 0);
+      const nextActiveCount = remainingFiles.filter((f) => !f.deletedAt).length;
+
+      setFiles(remainingFiles);
+      setCurrentUser((prev) => ({
+        ...prev,
+        storageUsedBytes: nextUsedBytes,
+        filesCount: nextActiveCount,
+      }));
+      await cloudService.syncUserStorageUsage(session.user.id, nextUsedBytes);
+      setDeleteTarget(null);
+      pushToast(
+        'success',
+        'Deleted Forever',
+        `${targetFile.name} was permanently removed from storage and your quota updated.`
+      );
+      return;
+    }
+
+    if (deleteTarget.kind === 'empty-trash') {
+      const itemsToPurge = files.filter((f) => Boolean(f.deletedAt));
+      if (itemsToPurge.length === 0) {
+        setDeleteTarget(null);
+        return;
+      }
+
+      setDeleteConfirmBusy(true);
+      setEmptyingTrash(true);
+
+      const purgedIds = new Set<string>();
+      let firstError = '';
+      for (const file of itemsToPurge) {
+        const res = await cloudService.permanentlyDeleteFile(file);
+        if (res.ok) {
+          purgedIds.add(file.id);
+        } else if (!firstError) {
+          firstError = res.error ?? `Failed to delete ${file.name}.`;
+        }
+      }
+
+      setEmptyingTrash(false);
+      setDeleteConfirmBusy(false);
+
+      const remainingFiles = files.filter((f) => !purgedIds.has(f.id));
+      const nextUsedBytes = remainingFiles.reduce((sum, f) => sum + f.sizeBytes, 0);
+      const nextActiveCount = remainingFiles.filter((f) => !f.deletedAt).length;
+
+      setFiles(remainingFiles);
+      setCurrentUser((prev) => ({
+        ...prev,
+        storageUsedBytes: nextUsedBytes,
+        filesCount: nextActiveCount,
+      }));
+      await cloudService.syncUserStorageUsage(session.user.id, nextUsedBytes);
+      setDeleteTarget(null);
+
+      if (purgedIds.size > 0) {
+        pushToast(
+          'success',
+          'Trash Emptied',
+          `Permanently deleted ${purgedIds.size} ${purgedIds.size === 1 ? 'file' : 'files'} and reclaimed storage quota.`
+        );
+      }
+      if (firstError) {
+        pushToast('error', 'Some files could not be deleted', firstError);
+      }
+    }
+  };
+
+  const handleRestoreFile = async (file: CloudFile) => {
+    if (!session?.user) return;
+    setBusyTrashFileId(file.id);
+    const res = await cloudService.restoreFile(file.id, session.user.id);
+    setBusyTrashFileId(null);
+
+    if (!res.ok || !res.data) {
+      pushToast('error', 'Restore failed', res.error ?? 'Unable to restore file from Trash.');
+      return;
+    }
+
+    const restoredFile = res.data;
+    const nextFiles = files.map((f) => (f.id === restoredFile.id ? restoredFile : f));
+    const nextActiveCount = nextFiles.filter((f) => !f.deletedAt).length;
+
+    setFiles(nextFiles);
+    setCurrentUser((prev) => ({
+      ...prev,
+      filesCount: nextActiveCount,
+    }));
+    pushToast('success', 'File Restored', `${restoredFile.name} has been restored to your drive.`);
   };
 
   const handleDownloadFile = async (file: CloudFile) => {
@@ -505,6 +712,17 @@ export default function App() {
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
+  };
+
+  const handleOpenDownloadModal = async (file: CloudFile) => {
+    setDownloadModalFile(file);
+  };
+
+  const handleConfirmModalDownload = async (file: CloudFile) => {
+    setDownloadingFile(true);
+    await handleDownloadFile(file);
+    setDownloadingFile(false);
+    setDownloadModalFile(null);
   };
 
   const handleExecuteUpload = async (
@@ -568,17 +786,35 @@ export default function App() {
   const handleSubmitUpgradeRequest = async (
     planId: PlanTierId,
     cycle: BillingCycle,
+    paymentMethod: ManualPaymentMethod,
+    receiptFile: File,
     note: string
-  ) => {
-    if (!session?.user) return;
+  ): Promise<boolean> => {
+    if (!session?.user) return false;
+
+    const receiptRes = await cloudService.uploadPaymentReceipt(session.user.id, receiptFile);
+    if (!receiptRes.ok || !receiptRes.data) {
+      pushToast(
+        'error',
+        'Receipt upload failed',
+        receiptRes.error ?? 'Ensure the receipts storage bucket exists in Supabase.'
+      );
+      return false;
+    }
+
+    const methodLabel =
+      paymentMethod === 'mobile_wallet' ? 'Mobile Wallet Transfer' : 'Bank Transfer';
+    const combinedNote = note ? `[${methodLabel}] ${note}` : `Paid via ${methodLabel}`;
+
     const res = await cloudService.requestPlanUpgrade(
       session.user.id,
       currentUser.planId,
       planId,
       cycle,
-      note,
+      combinedNote,
       currentUser.fullName,
-      currentUser.email
+      currentUser.email,
+      receiptRes.data
     );
     if (!res.ok || !res.data) {
       pushToast(
@@ -586,14 +822,15 @@ export default function App() {
         'Upgrade request failed',
         res.error ?? 'Unable to submit upgrade request.'
       );
-      return;
+      return false;
     }
     setUpgradeRequests((prev) => [res.data!, ...prev]);
     pushToast(
       'success',
       'Upgrade Request Submitted',
-      `Your ${PLAN_MAP[planId].name} plan request has been queued for administrator approval.`
+      `Your ${PLAN_MAP[planId].name} plan request and payment receipt have been submitted for review.`
     );
+    return true;
   };
 
   const isActiveAdmin =
@@ -649,11 +886,19 @@ export default function App() {
               setViewMode('public');
               setPublicPage('home');
             }}
-            onDownloadFile={handleDownloadFile}
+            onDownloadFile={handleOpenDownloadModal}
             onNotify={pushToast}
           />
         </AdminProtectedRoute>
 
+        <FileDownloadModal
+          file={downloadModalFile}
+          downloading={downloadingFile}
+          onClose={() => {
+            if (!downloadingFile) setDownloadModalFile(null);
+          }}
+          onConfirmDownload={handleConfirmModalDownload}
+        />
         <SupabaseConfigModal
           open={supabaseConfigOpen}
           onClose={() => setSupabaseConfigOpen(false)}
@@ -687,7 +932,7 @@ export default function App() {
           <LoginPage
             onNavigate={(page) => {
               setAuthRedirectNotice('');
-              setPublicPage(page);
+              navigatePublicPage(page);
             }}
             onAuthSuccess={handleAuthSuccess}
             onOpenSupabaseConfig={() => setSupabaseConfigOpen(true)}
@@ -699,7 +944,7 @@ export default function App() {
           <SignUpPage
             onNavigate={(page) => {
               setAuthRedirectNotice('');
-              setPublicPage(page);
+              navigatePublicPage(page);
             }}
             onAuthSuccess={handleAuthSuccess}
             onOpenSupabaseConfig={() => setSupabaseConfigOpen(true)}
@@ -708,27 +953,36 @@ export default function App() {
 
         {effectivePublicPage === 'forgot-password' && (
           <ForgotPasswordPage
-            onNavigate={setPublicPage}
+            onNavigate={navigatePublicPage}
             onOpenSupabaseConfig={() => setSupabaseConfigOpen(true)}
           />
         )}
 
-        {effectivePublicPage === 'reset-password' && (
-          <ResetPasswordPage
-            onNavigate={setPublicPage}
-            onPasswordUpdated={() => openProtectedDashboard('overview')}
+        {(effectivePublicPage === 'update-password' || effectivePublicPage === 'reset-password') && (
+          <UpdatePasswordPage
+            onNavigate={navigatePublicPage}
+            onPasswordUpdated={() => {
+              if (currentUser.role === 'admin' && currentUser.status === 'active') {
+                openProtectedAdmin();
+              } else {
+                openProtectedDashboard('overview');
+              }
+            }}
             onOpenSupabaseConfig={() => setSupabaseConfigOpen(true)}
+            hasRecoverySession={Boolean(session)}
+            sessionChecking={authInitializing}
           />
         )}
 
         {effectivePublicPage !== 'login' &&
           effectivePublicPage !== 'signup' &&
           effectivePublicPage !== 'forgot-password' &&
+          effectivePublicPage !== 'update-password' &&
           effectivePublicPage !== 'reset-password' && (
             <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 to-slate-100">
               <LandingNavbar
                 currentPage={effectivePublicPage}
-                onNavigate={setPublicPage}
+                onNavigate={navigatePublicPage}
                 isAuthenticated={Boolean(session)}
                 isAdmin={isActiveAdmin}
                 onOpenDashboard={() => openProtectedDashboard('overview')}
@@ -737,30 +991,30 @@ export default function App() {
               <main className="flex-1">
                 {effectivePublicPage === 'home' && (
                   <HomePage
-                    onNavigate={setPublicPage}
+                    onNavigate={navigatePublicPage}
                     onOpenDashboard={() => openProtectedDashboard('overview')}
                     onSelectPlan={(planId) => handlePlanPurchaseFromLanding(planId)}
                     isAuthenticated={Boolean(session)}
                     isAdmin={isActiveAdmin}
                   />
                 )}
-                {effectivePublicPage === 'about' && <AboutPage onNavigate={setPublicPage} />}
+                {effectivePublicPage === 'about' && <AboutPage onNavigate={navigatePublicPage} />}
                 {effectivePublicPage === 'services' && (
                   <ServicesPage
-                    onNavigate={setPublicPage}
+                    onNavigate={navigatePublicPage}
                     onOpenDashboard={() => openProtectedDashboard('overview')}
                   />
                 )}
                 {effectivePublicPage === 'pricing' && (
                   <PricingPage
-                    onNavigate={setPublicPage}
+                    onNavigate={navigatePublicPage}
                     onPurchasePlan={(planId, cycle) => handlePlanPurchaseFromLanding(planId, cycle)}
                   />
                 )}
                 {effectivePublicPage === 'contact' && <ContactPage onNotify={pushToast} />}
               </main>
               <LandingFooter
-                onNavigate={setPublicPage}
+                onNavigate={navigatePublicPage}
                 onOpenDashboard={() => openProtectedDashboard('overview')}
                 isAdmin={isActiveAdmin}
               />
@@ -853,6 +1107,10 @@ export default function App() {
     );
   }
 
+  // Active vs Trashed file partitions (both count toward storage quota)
+  const activeFiles = files.filter((f) => !f.deletedAt);
+  const trashedFiles = files.filter((f) => Boolean(f.deletedAt));
+
   // 3. Protected User Dashboard & File Manager View
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 flex">
@@ -860,6 +1118,7 @@ export default function App() {
         activeSection={dashboardSection}
         onSelectSection={setDashboardSection}
         user={currentUser}
+        trashedCount={trashedFiles.length}
         mobileOpen={mobileSidebarOpen}
         onCloseMobile={() => setMobileSidebarOpen(false)}
         onLogout={handleLogout}
@@ -880,7 +1139,8 @@ export default function App() {
             if (
               q.trim() &&
               dashboardSection !== 'my-files' &&
-              dashboardSection !== 'recent-files'
+              dashboardSection !== 'recent-files' &&
+              dashboardSection !== 'trash'
             ) {
               setDashboardSection('my-files');
             }
@@ -910,20 +1170,20 @@ export default function App() {
           {dashboardSection === 'overview' && (
             <OverviewView
               user={currentUser}
-              files={files}
+              files={activeFiles}
               folders={folders}
               onNavigateSection={setDashboardSection}
               onOpenFolder={(folderId) => {
                 setCurrentFolderId(folderId);
                 setDashboardSection('my-files');
               }}
-              onDownloadFile={handleDownloadFile}
+              onDownloadFile={handleOpenDownloadModal}
             />
           )}
 
           {dashboardSection === 'my-files' && (
             <FileManagerView
-              files={files}
+              files={activeFiles}
               folders={folders}
               currentFolderId={currentFolderId}
               searchQuery={fileSearchQuery}
@@ -948,14 +1208,14 @@ export default function App() {
               }}
               onDeleteFile={(file) => setDeleteTarget({ kind: 'user-file', item: file })}
               onDeleteFolder={(folder) => setDeleteTarget({ kind: 'folder', item: folder })}
-              onDownloadFile={handleDownloadFile}
+              onDownloadFile={handleOpenDownloadModal}
             />
           )}
 
           {dashboardSection === 'my-folders' && (
             <MyFoldersView
               folders={folders}
-              files={files}
+              files={activeFiles}
               onOpenFolder={(folderId) => {
                 setCurrentFolderId(folderId);
                 setDashboardSection('my-files');
@@ -974,10 +1234,10 @@ export default function App() {
 
           {dashboardSection === 'recent-files' && (
             <RecentFilesView
-              files={files}
+              files={activeFiles}
               folders={folders}
               searchQuery={fileSearchQuery}
-              onDownloadFile={handleDownloadFile}
+              onDownloadFile={handleOpenDownloadModal}
               onRenameFile={(file) => {
                 setRenameTarget({ kind: 'file', item: file });
                 setRenameValue(file.name);
@@ -996,6 +1256,22 @@ export default function App() {
               folders={folders}
               defaultFolderId={currentFolderId}
               onExecuteUpload={handleExecuteUpload}
+            />
+          )}
+
+          {dashboardSection === 'trash' && (
+            <TrashView
+              files={trashedFiles}
+              folders={folders}
+              searchQuery={fileSearchQuery}
+              busyFileId={busyTrashFileId}
+              emptyingTrash={emptyingTrash}
+              onRestoreFile={handleRestoreFile}
+              onPermanentDeleteFile={(file) =>
+                setDeleteTarget({ kind: 'permanent-file', item: file })
+              }
+              onEmptyTrash={() => setDeleteTarget({ kind: 'empty-trash' })}
+              onBackToFiles={() => setDashboardSection('my-files')}
             />
           )}
 
@@ -1136,33 +1412,91 @@ export default function App() {
         </form>
       </Modal>
 
-      {/* Delete Confirmation Modal */}
+      {/* Delete / Trash Confirmation Modal */}
       <Modal
         open={deleteTarget !== null && deleteTarget.kind !== 'admin-file'}
-        onClose={() => setDeleteTarget(null)}
-        title={deleteTarget?.kind === 'folder' ? 'Delete Folder' : 'Delete File'}
-        description="Confirm permanent removal."
+        onClose={() => {
+          if (!deleteConfirmBusy) setDeleteTarget(null);
+        }}
+        title={
+          deleteTarget?.kind === 'folder'
+            ? 'Delete Folder'
+            : deleteTarget?.kind === 'permanent-file'
+            ? 'Delete File Forever'
+            : deleteTarget?.kind === 'empty-trash'
+            ? 'Empty Trash Forever'
+            : 'Move File to Trash'
+        }
+        description={
+          deleteTarget?.kind === 'user-file'
+            ? 'Soft delete keeps the file recoverable in Trash.'
+            : 'Confirm permanent removal from Supabase Storage and database.'
+        }
       >
         <div className="space-y-4">
-          <p className="text-sm text-slate-700">
-            Are you sure you want to delete{' '}
-            <span className="font-semibold text-slate-900">
-              {deleteTarget ? deleteTarget.item.name : ''}
-            </span>
-            ?
-            {deleteTarget?.kind === 'folder' &&
-              ' Any files inside will be safely moved up to the parent directory.'}
-          </p>
+          {deleteTarget?.kind === 'empty-trash' ? (
+            <p className="text-sm text-slate-700">
+              Are you sure you want to permanently delete all{' '}
+              <span className="font-semibold text-slate-900">
+                {trashedFiles.length} {trashedFiles.length === 1 ? 'file' : 'files'}
+              </span>{' '}
+              in your Trash? This cannot be undone and will permanently free their storage quota.
+            </p>
+          ) : deleteTarget?.kind === 'permanent-file' ? (
+            <p className="text-sm text-slate-700">
+              Are you sure you want to delete{' '}
+              <span className="font-semibold text-slate-900">{deleteTarget.item.name}</span>{' '}
+              forever? This permanently deletes the file from Supabase Storage and frees its quota.
+            </p>
+          ) : deleteTarget?.kind === 'user-file' ? (
+            <p className="text-sm text-slate-700">
+              Move <span className="font-semibold text-slate-900">{deleteTarget.item.name}</span> to
+              Trash? You can restore it anytime from the Trash tab. Files in Trash still count
+              toward your storage quota until permanently deleted.
+            </p>
+          ) : (
+            <p className="text-sm text-slate-700">
+              Are you sure you want to delete{' '}
+              <span className="font-semibold text-slate-900">
+                {deleteTarget && 'item' in deleteTarget ? deleteTarget.item.name : ''}
+              </span>
+              ? Any files inside will be safely moved up to the parent directory.
+            </p>
+          )}
           <div className="flex justify-end gap-2.5">
-            <Button variant="ghost" onClick={() => setDeleteTarget(null)}>
+            <Button
+              variant="ghost"
+              disabled={deleteConfirmBusy}
+              onClick={() => setDeleteTarget(null)}
+            >
               Cancel
             </Button>
-            <Button variant="danger" onClick={handleConfirmDelete}>
-              Confirm Delete
+            <Button
+              variant="danger"
+              loading={deleteConfirmBusy}
+              disabled={deleteConfirmBusy}
+              onClick={handleConfirmDelete}
+            >
+              {deleteTarget?.kind === 'user-file'
+                ? 'Move to Trash'
+                : deleteTarget?.kind === 'empty-trash'
+                ? 'Empty Trash Forever'
+                : deleteTarget?.kind === 'permanent-file'
+                ? 'Delete Forever'
+                : 'Confirm Delete'}
             </Button>
           </div>
         </div>
       </Modal>
+
+      <FileDownloadModal
+        file={downloadModalFile}
+        downloading={downloadingFile}
+        onClose={() => {
+          if (!downloadingFile) setDownloadModalFile(null);
+        }}
+        onConfirmDownload={handleConfirmModalDownload}
+      />
 
       <SupabaseConfigModal
         open={supabaseConfigOpen}

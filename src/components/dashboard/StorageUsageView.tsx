@@ -28,6 +28,8 @@ export const StorageUsageView: React.FC<StorageUsageViewProps> = ({
   onNavigateSection,
 }) => {
   const plan = PLAN_MAP[user.planId];
+  const trashedFiles = files.filter((f) => Boolean(f.deletedAt));
+  const trashedBytes = trashedFiles.reduce((sum, f) => sum + f.sizeBytes, 0);
 
   const breakdown = CATEGORIES.map((cat) => {
     const items = files.filter((f) => f.category === cat);
@@ -51,9 +53,36 @@ export const StorageUsageView: React.FC<StorageUsageViewProps> = ({
         </Button>
       </div>
 
-      <div className="saas-surface bg-white border-t-4 border-indigo-500 rounded-2xl p-6">
-        <h3 className="text-sm font-semibold text-slate-900 mb-4">Total Allocation</h3>
+      <div className="saas-surface bg-white border-t-4 border-indigo-500 rounded-2xl p-6 space-y-4">
+        <h3 className="text-sm font-semibold text-slate-900">Total Allocation</h3>
         <StorageMeter usedBytes={user.storageUsedBytes} quotaBytes={user.storageQuotaBytes} />
+        <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-600">
+          <span>
+            {trashedFiles.length > 0 ? (
+              <>
+                Includes{' '}
+                <span className="font-mono tabular-nums font-semibold text-slate-800">
+                  {formatBytes(trashedBytes)}
+                </span>{' '}
+                across {trashedFiles.length}{' '}
+                {trashedFiles.length === 1 ? 'file' : 'files'} in Trash. Permanently delete items
+                in Trash to reclaim quota.
+              </>
+            ) : (
+              'Files moved to Trash continue counting toward your storage quota until permanently deleted.'
+            )}
+          </span>
+          {trashedFiles.length > 0 && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => onNavigateSection('trash')}
+              className="shrink-0"
+            >
+              Open Trash
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -100,6 +129,11 @@ export const StorageUsageView: React.FC<StorageUsageViewProps> = ({
                     <span className="text-sm font-medium text-slate-900 truncate">
                       {file.name}
                     </span>
+                    {file.deletedAt && (
+                      <span className="text-[11px] font-medium text-amber-700 shrink-0">
+                        (In Trash)
+                      </span>
+                    )}
                   </div>
                   <span className="font-mono tabular-nums text-xs font-medium text-slate-700 shrink-0">
                     {formatBytes(file.sizeBytes)}

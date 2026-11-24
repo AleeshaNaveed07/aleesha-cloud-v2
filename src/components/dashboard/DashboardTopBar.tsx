@@ -20,6 +20,7 @@ const SECTION_TITLES: Record<DashboardSection, string> = {
   'my-folders': 'My Folders',
   'recent-files': 'Recent Files',
   'upload-files': 'Upload Files',
+  trash: 'Trash',
   'storage-usage': 'Storage Usage',
   'my-subscription': 'My Subscription',
   'upgrade-plan': 'Upgrade Plan',

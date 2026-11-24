@@ -55,6 +55,7 @@ interface FileRow {
   category: string;
   size_bytes: number;
   storage_path: string;
+  deleted_at?: string | null;
   uploaded_at: string;
   updated_at: string;
 }
@@ -71,6 +72,7 @@ interface UpgradeRequestRow {
   requested_plan_id: string;
   billing_cycle: string;
   note: string;
+  receipt_url?: string | null;
   status: string;
   reviewed_by: string | null;
   review_note: string | null;
@@ -154,6 +156,7 @@ function mapFile(row: FileRow, ownerMap: Map<string, ProfileRow>): CloudFile {
     category,
     sizeBytes: Number(row.size_bytes ?? 0),
     storagePath: row.storage_path,
+    deletedAt: row.deleted_at ?? null,
     uploadedAt: row.uploaded_at,
     updatedAt: row.updated_at,
   };
@@ -177,6 +180,7 @@ function mapUpgradeRequest(
     requestedPlanId: normalizePlanId(row.requested_plan_id),
     billingCycle,
     note: row.note ?? '',
+    receiptUrl: row.receipt_url ?? undefined,
     status,
     reviewedBy: row.reviewed_by ?? undefined,
     reviewNote: row.review_note ?? undefined,

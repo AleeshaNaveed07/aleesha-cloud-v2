@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, Trash2, UploadCloud } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Lock, Trash2, UploadCloud } from 'lucide-react';
 import { PLAN_MAP } from '../../constants/plans';
 import { CloudFile, CloudFolder, UserProfile } from '../../types/cloud';
 import { formatBytes } from '../../utils/format';
@@ -88,12 +88,18 @@ export const UploadFilesView: React.FC<UploadFilesViewProps> = ({
 
   return (
     <div className="space-y-6 max-w-4xl">
-      <div>
-        <h2 className="text-xl font-bold text-slate-900">Upload Files</h2>
-        <p className="mt-1 text-sm text-slate-600">
-          Select a destination folder, queue files, and upload directly to your private cloud
-          storage bucket.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold text-slate-900">Upload Files</h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Select a destination folder, queue files, and upload directly to your private cloud
+            storage bucket.
+          </p>
+        </div>
+        <span className="inline-flex items-center gap-1.5 self-start sm:self-auto px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-700 shrink-0">
+          <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>AES-256 Encrypted</span>
+        </span>
       </div>
 
       <div className="saas-surface bg-white border-t-4 border-indigo-500 rounded-2xl p-6 space-y-6">
@@ -156,6 +162,10 @@ export const UploadFilesView: React.FC<UploadFilesViewProps> = ({
           </p>
           <p className="mt-1 text-xs text-slate-500">
             Supports documents, images, spreadsheets, video, audio, and compressed archives.
+          </p>
+          <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+            <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>AES-256 Encrypted at rest and in transit</span>
           </p>
           <input
             ref={inputRef}
