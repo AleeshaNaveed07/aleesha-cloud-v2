@@ -60,9 +60,14 @@ create table if not exists public.files (
   category text not null,
   size_bytes bigint not null check (size_bytes >= 0),
   storage_path text not null unique,
+  deleted_at timestamptz default null,
   uploaded_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Safe migration for existing databases: add soft-delete timestamp column & index
+alter table public.files add column if not exists deleted_at timestamptz default null;
+create index if not exists files_user_deleted_at_idx on public.files (user_id, deleted_at);
 
 -- 5. Plan Upgrade Requests
 create table if not exists public.upgrade_requests (
@@ -72,12 +77,16 @@ create table if not exists public.upgrade_requests (
   requested_plan_id text not null references public.subscription_plans(id),
   billing_cycle text not null check (billing_cycle in ('monthly', 'annual')),
   note text not null default '',
+  receipt_url text default null,
   status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
   reviewed_by uuid references public.profiles(id),
   review_note text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Safe migration for existing databases: add payment receipt URL column
+alter table public.upgrade_requests add column if not exists receipt_url text default null;
 
 -- Explicit Table Grants (Prevents "permission denied for table profiles" 42501 errors)
 grant select on public.subscription_plans to anon, authenticated;
@@ -273,5 +282,31 @@ create policy "Users delete own files in user-files" on storage.objects
   for delete to authenticated
   using (
     bucket_id = 'user-files'
+    and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin())
+  );
+
+-- 7. Payment Receipts Storage Bucket & Policies (for plan upgrade proofs)
+insert into storage.buckets (id, name, public)
+values ('receipts', 'receipts', true)
+on conflict (id) do update set public = true;
+
+drop policy if exists "Users upload own payment receipts" on storage.objects;
+create policy "Users upload own payment receipts" on storage.objects
+  for insert to authenticated
+  with check (
+    bucket_id = 'receipts'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+drop policy if exists "Public read access for payment receipts" on storage.objects;
+create policy "Public read access for payment receipts" on storage.objects
+  for select to public
+  using (bucket_id = 'receipts');
+
+drop policy if exists "Users or admins delete payment receipts" on storage.objects;
+create policy "Users or admins delete payment receipts" on storage.objects
+  for delete to authenticated
+  using (
+    bucket_id = 'receipts'
     and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin())
   );
