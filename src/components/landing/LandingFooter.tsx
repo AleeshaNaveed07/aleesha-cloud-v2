@@ -1,6 +1,6 @@
 import React from 'react';
 import { PublicPage } from '../../types/cloud';
-import { AleeshaLogo } from '../ui/AleeshaLogo';
+import { AegisLogo } from '../ui/AegisLogo';
 
 interface LandingFooterProps {
   onNavigate: (page: PublicPage) => void;
@@ -23,7 +23,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-10">
           <div className="md:col-span-2">
-            <AleeshaLogo />
+            <AegisLogo />
             <p className="mt-4 max-w-md text-sm text-slate-600 leading-relaxed">
               Private multi-user cloud storage engineered for individuals and modern organizations.
               Organize files into structured folders, monitor storage quotas in real time, and
@@ -93,13 +93,13 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
         </div>
 
         <div className="mt-12 pt-6 border-t border-slate-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-500">
-          <p>© {new Date().getFullYear()} Aleesha Cloud. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Aegis Cloud. All rights reserved.</p>
           <div className="flex items-center gap-4">
             <span>Privacy Policy</span>
             <span aria-hidden="true">·</span>
             <span>Terms of Service</span>
             <span aria-hidden="true">·</span>
-            <span>support@aleeshacloud.com</span>
+            <span>support@aegiscloud.com</span>
           </div>
         </div>
       </div>

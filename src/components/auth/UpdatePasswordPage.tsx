@@ -74,7 +74,7 @@ export const UpdatePasswordPage: React.FC<UpdatePasswordPageProps> = ({
   return (
     <AuthLayout
       title="Update your password"
-      subtitle="Enter a strong new password for your Aleesha Cloud account."
+      subtitle="Enter a strong new password for your Aegis Cloud account."
       onNavigate={onNavigate}
       onOpenSupabaseConfig={onOpenSupabaseConfig}
     >

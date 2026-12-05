@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { PublicPage } from '../../types/cloud';
-import { AleeshaLogo } from '../ui/AleeshaLogo';
+import { AegisLogo } from '../ui/AegisLogo';
 import { Button } from '../ui/Button';
 
 interface LandingNavbarProps {
@@ -48,7 +48,7 @@ export const LandingNavbar: React.FC<LandingNavbarProps> = ({
           onClick={() => handleNav('home')}
           className="text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-md cursor-pointer"
         >
-          <AleeshaLogo />
+          <AegisLogo />
         </button>
 
         {/* Zone 2: Single-line navigation links */}

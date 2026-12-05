@@ -70,7 +70,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({
     return (
       <AuthLayout
         title="Verify your email"
-        subtitle="Your Aleesha Cloud registration has been submitted."
+        subtitle="Your Aegis Cloud registration has been submitted."
         onNavigate={onNavigate}
         onOpenSupabaseConfig={onOpenSupabaseConfig}
       >
@@ -112,7 +112,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({
             required
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            placeholder="Aleesha Naveed"
+            placeholder="Alex Morgan"
             className="mt-1.5 w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
           />
         </div>

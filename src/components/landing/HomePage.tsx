@@ -51,7 +51,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 .
               </h1>
               <p className="mt-5 text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">
-                Aleesha Cloud gives every account an isolated workspace to upload assets, organize
+                Aegis Cloud gives every account an isolated workspace to upload assets, organize
                 nested directories, track byte-level quotas, and scale from 500 MB to 20 GB on
                 demand.
               </p>
@@ -99,15 +99,15 @@ export const HomePage: React.FC<HomePageProps> = ({
                     <span className="w-2.5 h-2.5 rounded-full bg-slate-700" />
                   </div>
                   <span className="font-mono text-[11px] text-slate-400">
-                    aleeshacloud.app / drive
+                    aegis-cloud.app / drive
                   </span>
                   <span className="w-8" aria-hidden="true" />
                 </div>
                 <div className="relative flex-1 min-h-0">
                   {!heroImgFailed ? (
                     <img
-                      src="/src/assets/images/aleesha_cloud_hero_1795268074234.jpg"
-                      alt="Aleesha Cloud engineering studio with modern workstations and cobalt glass partition"
+                      src="/src/assets/images/aegis_cloud_hero_1795268074234.jpg"
+                      alt="Aegis Cloud engineering studio with modern workstations and cobalt glass partition"
                       referrerPolicy="no-referrer"
                       onError={() => setHeroImgFailed(true)}
                       className="w-full h-full object-cover"
@@ -117,7 +117,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       <span className="p-3 rounded-full bg-indigo-500/20 text-indigo-300 mb-3">
                         <HardDrive className="w-8 h-8" />
                       </span>
-                      <p className="text-sm font-semibold text-white">Aleesha Cloud Workspace</p>
+                      <p className="text-sm font-semibold text-white">Aegis Cloud Workspace</p>
                       <p className="mt-1 text-xs text-slate-400">Private Multi-User Storage Architecture</p>
                     </div>
                   )}
@@ -334,7 +334,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               Ready to organize your files inside a dedicated cloud drive?
             </h2>
             <p className="mt-3 text-sm sm:text-base text-slate-300 leading-relaxed">
-              Create your private Aleesha Cloud workspace in seconds and manage documents, media,
+              Create your private Aegis Cloud workspace in seconds and manage documents, media,
               and folder hierarchies with full row-level isolation.
             </p>
           </div>

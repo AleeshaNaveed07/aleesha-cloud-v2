@@ -52,7 +52,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
   return (
     <AuthLayout
-      title="Sign in to Aleesha Cloud"
+      title="Sign in to Aegis Cloud"
       subtitle="Enter your account credentials to open your private drive."
       onNavigate={onNavigate}
       onOpenSupabaseConfig={onOpenSupabaseConfig}
@@ -132,7 +132,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       </form>
 
       <p className="mt-6 text-center text-sm text-slate-600">
-        New to Aleesha Cloud?{' '}
+        New to Aegis Cloud?{' '}
         <button
           type="button"
           onClick={() => onNavigate('signup')}

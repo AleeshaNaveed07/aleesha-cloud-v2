@@ -40,7 +40,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNotify }) => {
       onNotify(
         'success',
         'Inquiry recorded',
-        'Thank you for contacting Aleesha Cloud. Our team will follow up at your email address.'
+        'Thank you for contacting Aegis Cloud. Our team will follow up at your email address.'
       );
     }, 450);
   };
@@ -70,7 +70,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNotify }) => {
                 </span>
                 <div>
                   <h2 className="text-sm font-semibold text-slate-900">Support & Billing</h2>
-                  <p className="mt-1 text-sm text-slate-600">support@aleeshacloud.com</p>
+                  <p className="mt-1 text-sm text-slate-600">support@aegiscloud.com</p>
                 </div>
               </div>
             </div>
@@ -138,7 +138,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNotify }) => {
                         required
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
-                        placeholder="Aleesha Naveed"
+                        placeholder="Alex Morgan"
                         className="mt-1.5 w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
                       />
                     </div>

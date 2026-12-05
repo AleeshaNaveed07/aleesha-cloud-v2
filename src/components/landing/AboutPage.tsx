@@ -15,12 +15,12 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
       <section className="saas-hero-mesh border-b border-slate-200/80 py-14 lg:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
           <div className="lg:col-span-6 flex flex-col justify-center">
-            <p className="text-sm font-semibold text-indigo-700 tracking-tight">About Aleesha Cloud</p>
+            <p className="text-sm font-semibold text-indigo-700 tracking-tight">About Aegis Cloud</p>
             <h1 className="mt-3 text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 text-balance">
               Engineered for dependable multi-user cloud storage without clutter.
             </h1>
             <p className="mt-5 text-base text-slate-600 leading-relaxed">
-              Aleesha Cloud was designed to give individuals, project teams, and growing companies
+              Aegis Cloud was designed to give individuals, project teams, and growing companies
               the clarity of a modern drive workspace paired with strict database-level tenant
               isolation. Every file upload, folder move, and plan upgrade follows predictable rules.
             </p>
@@ -36,8 +36,8 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             <div className="h-full min-h-[280px] lg:min-h-[360px] rounded-2xl overflow-hidden border border-slate-200/90 bg-slate-100 shadow-2xl shadow-slate-900/15">
               {!imgFailed ? (
                 <img
-                  src="/src/assets/images/aleesha_vault_infra_1795268075909.jpg"
-                  alt="Aleesha Cloud pristine white and cobalt infrastructure vault corridor"
+                  src="/src/assets/images/aegis_vault_infra_1795268075909.jpg"
+                  alt="Aegis Cloud pristine white and cobalt infrastructure vault corridor"
                   referrerPolicy="no-referrer"
                   onError={() => setImgFailed(true)}
                   className="w-full h-full object-cover"

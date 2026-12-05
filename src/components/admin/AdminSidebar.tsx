@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { AdminSection, UserProfile } from '../../types/cloud';
 import { getInitials } from '../../utils/format';
-import { AleeshaLogo } from '../ui/AleeshaLogo';
+import { AegisLogo } from '../ui/AegisLogo';
 
 interface AdminSidebarProps {
   activeSection: AdminSection;
@@ -56,7 +56,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           onClick={() => handleSelect('admin-overview')}
           className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-md"
         >
-          <AleeshaLogo tone="light" />
+          <AegisLogo tone="light" />
         </button>
         <button
           type="button"
@@ -75,7 +75,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           </span>
           <div className="min-w-0">
             <p className="text-xs font-semibold text-white tracking-tight">Admin Console</p>
-            <p className="text-[11px] text-slate-400 truncate">Platform Governance</p>
+            <p className="text-[11px] text-slate-400 truncate">Aegis Cloud Governance</p>
           </div>
         </div>
       </div>

@@ -64,7 +64,7 @@ function fallbackProfileFromAuthUser(user: User, fullNameOverride?: string): Use
   const metadataName =
     fullNameOverride ||
     (user.user_metadata?.full_name as string | undefined) ||
-    (user.email ? user.email.split('@')[0] : 'Aleesha Cloud User');
+    (user.email ? user.email.split('@')[0] : 'Aegis Cloud User');
 
   return {
     id: user.id,

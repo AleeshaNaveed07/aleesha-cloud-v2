@@ -34,13 +34,13 @@ interface UpgradePlanViewProps {
 const MOBILE_WALLET_DETAILS = {
   label: 'Mobile Wallet Transfer',
   walletNumber: '0300-1234567',
-  accountTitle: 'Aleesha Cloud Services',
+  accountTitle: 'Aegis Cloud Services',
 };
 
 const BANK_ACCOUNT_DETAILS = {
   label: 'Bank Transfer',
   bankName: 'Meezan Bank',
-  accountTitle: 'Aleesha Cloud Services',
+  accountTitle: 'Aegis Cloud Services',
   accountNumber: '0102-0105-987654-01',
 };
 

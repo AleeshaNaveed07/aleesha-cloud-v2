@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowLeft, Loader2, LogIn, ShieldAlert } from 'lucide-react';
 import { UserProfile } from '../../types/cloud';
-import { AleeshaLogo } from '../ui/AleeshaLogo';
+import { AegisLogo } from '../ui/AegisLogo';
 import { Button } from '../ui/Button';
 
 interface AdminProtectedRouteProps {
@@ -26,7 +26,7 @@ export const AdminProtectedRoute: React.FC<AdminProtectedRouteProps> = ({
   if (isLoading) {
     return (
       <div className="min-h-screen saas-dark-mesh flex flex-col items-center justify-center p-6 text-white">
-        <AleeshaLogo tone="light" />
+        <AegisLogo tone="light" />
         <div className="mt-6 flex items-center gap-2.5 text-sm text-slate-300">
           <Loader2 className="w-4 h-4 animate-spin text-blue-400" aria-hidden="true" />
           <span>Verifying administrator permissions...</span>

@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { DashboardSection, UserProfile } from '../../types/cloud';
 import { getInitials } from '../../utils/format';
-import { AleeshaLogo } from '../ui/AleeshaLogo';
+import { AegisLogo } from '../ui/AegisLogo';
 import { StorageMeter } from '../ui/StorageMeter';
 
 interface DashboardSidebarProps {
@@ -103,7 +103,7 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
           onClick={() => handleSelect('overview')}
           className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-md"
         >
-          <AleeshaLogo tone="light" />
+          <AegisLogo tone="light" />
         </button>
         <button
           type="button"

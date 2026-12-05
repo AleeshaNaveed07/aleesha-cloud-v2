@@ -44,7 +44,7 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
   return (
     <AuthLayout
       title="Forgot your password?"
-      subtitle="Enter the email address associated with your Aleesha Cloud account and we will send a recovery link."
+      subtitle="Enter the email address associated with your Aegis Cloud account and we will send a recovery link."
       onNavigate={onNavigate}
       onOpenSupabaseConfig={onOpenSupabaseConfig}
     >

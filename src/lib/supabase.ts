@@ -13,7 +13,7 @@ export interface CredentialValidationResult {
   error?: string;
 }
 
-const STORAGE_KEY = 'aleesha_cloud_supabase_config_v1';
+const STORAGE_KEY = 'aegis_cloud_supabase_config_v1';
 
 function isPlaceholderEnvValue(value: string): boolean {
   const normalized = value.trim().toLowerCase();
@@ -230,7 +230,7 @@ function createConfiguredClient(url: string, publicKey: string): SupabaseClient 
     },
     global: {
       headers: {
-        'X-Client-Info': 'aleesha-cloud-web',
+        'X-Client-Info': 'aegis-cloud-web',
       },
     },
   });

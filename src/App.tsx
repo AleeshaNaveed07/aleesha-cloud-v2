@@ -27,7 +27,7 @@ import { LandingFooter } from './components/landing/LandingFooter';
 import { LandingNavbar } from './components/landing/LandingNavbar';
 import { PricingPage } from './components/landing/PricingPage';
 import { ServicesPage } from './components/landing/ServicesPage';
-import { AleeshaLogo } from './components/ui/AleeshaLogo';
+import { AegisLogo } from './components/ui/AegisLogo';
 import { Button } from './components/ui/Button';
 import { ConnectionBanner } from './components/ui/ConnectionBanner';
 import { FileDownloadModal } from './components/ui/FileDownloadModal';
@@ -428,7 +428,7 @@ export default function App() {
     (targetSection: DashboardSection = 'overview') => {
       if (!session) {
         navigatePath('/login');
-        setAuthRedirectNotice('Please sign in to access your Aleesha Cloud dashboard.');
+        setAuthRedirectNotice('Please sign in to access your Aegis Cloud dashboard.');
         setViewMode('public');
         setPublicPage('login');
         return;
@@ -768,7 +768,7 @@ export default function App() {
       pushToast(
         'success',
         'Upload complete',
-        `${uploaded.length} ${uploaded.length === 1 ? 'file' : 'files'} uploaded to Aleesha Cloud.`
+        `${uploaded.length} ${uploaded.length === 1 ? 'file' : 'files'} uploaded to Aegis Cloud.`
       );
     }
 
@@ -845,7 +845,7 @@ export default function App() {
   if (authInitializing) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 flex flex-col items-center justify-center p-6">
-        <AleeshaLogo />
+        <AegisLogo />
         <div className="mt-6 flex items-center gap-2.5 text-sm text-slate-600">
           <Loader2 className="w-4 h-4 animate-spin text-blue-600" aria-hidden="true" />
           <span>Verifying session...</span>

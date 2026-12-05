@@ -2,7 +2,7 @@ import React from 'react';
 import { ArrowLeft, Lock, ShieldCheck, HardDrive, SlidersHorizontal } from 'lucide-react';
 import { isSupabaseReady } from '../../lib/supabase';
 import { PublicPage } from '../../types/cloud';
-import { AleeshaLogo } from '../ui/AleeshaLogo';
+import { AegisLogo } from '../ui/AegisLogo';
 import { ConnectionBanner } from '../ui/ConnectionBanner';
 
 interface AuthLayoutProps {
@@ -32,7 +32,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
             onClick={() => onNavigate('home')}
             className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-md"
           >
-            <AleeshaLogo tone="light" />
+            <AegisLogo tone="light" />
           </button>
 
           <h2 className="mt-12 text-3xl font-bold tracking-tight text-white leading-snug text-balance">
@@ -91,7 +91,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
                 </button>
               )}
               <div className="lg:hidden">
-                <AleeshaLogo showText={false} />
+                <AegisLogo showText={false} />
               </div>
             </div>
           </div>
